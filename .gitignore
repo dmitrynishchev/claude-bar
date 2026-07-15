@@ -1,0 +1,12 @@
+# SwiftPM build artifacts
+.build/
+.swiftpm/
+
+# Built app bundle (produced by build-app.sh)
+ClaudeBar.app/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
