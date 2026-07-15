@@ -46,6 +46,17 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(ClaudeDate.ago(from: now.addingTimeInterval(-3 * 86400), now: now), "3d ago")
     }
 
+    func testRelativeFormatting() {
+        let now = Date(timeIntervalSinceReferenceDate: 100_000)
+        XCTAssertEqual(ClaudeDate.relative(to: now, now: now), "now")
+        XCTAssertEqual(ClaudeDate.relative(to: now.addingTimeInterval(12 * 60), now: now), "12m")
+        XCTAssertEqual(ClaudeDate.relative(to: now.addingTimeInterval(2 * 3600 + 13 * 60), now: now), "2h 13m")
+        // Ровно сутки и больше — дни и часы, минуты не показываем.
+        XCTAssertEqual(ClaudeDate.relative(to: now.addingTimeInterval(24 * 3600), now: now), "1d 0h")
+        XCTAssertEqual(ClaudeDate.relative(to: now.addingTimeInterval(104 * 3600 + 44 * 60), now: now), "4d 8h")
+        XCTAssertNil(ClaudeDate.relative(to: nil, now: now))
+    }
+
     func testParsesFractionalDate() {
         let d = ClaudeDate.parse("2026-07-19T23:00:00.043354+00:00")
         XCTAssertNotNil(d)

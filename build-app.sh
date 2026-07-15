@@ -22,6 +22,18 @@ cp Resources/Info.plist "$CONTENTS/Info.plist"
 BINDIR="$(dirname "$BIN")"
 cp -R "$BINDIR"/ClaudeBar_ClaudeBar.bundle "$CONTENTS/Resources/" 2>/dev/null || true
 
+# Иконка приложения (её же показывают уведомления): Resources/AppIcon.png (1024×1024) → .icns.
+if [ -f Resources/AppIcon.png ]; then
+  echo "→ генерация ClaudeBar.icns"
+  ICONSET="$(mktemp -d)/AppIcon.iconset"
+  mkdir -p "$ICONSET"
+  for s in 16 32 128 256 512; do
+    sips -z "$s" "$s" Resources/AppIcon.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+    sips -z "$((s*2))" "$((s*2))" Resources/AppIcon.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$CONTENTS/Resources/ClaudeBar.icns"
+fi
+
 echo "→ ad-hoc codesign"
 codesign --force --deep --sign - "$APP"
 

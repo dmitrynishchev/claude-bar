@@ -122,11 +122,13 @@ final class UsageModel {
 
     // MARK: - Автозапуск
 
-    var launchAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
-        set {
+    // Хранимое, а не computed: @Observable отслеживает только stored-свойства,
+    // computed-геттер поверх SMAppService не дёргал перерисовку свитча.
+    var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled {
+        didSet {
+            guard launchAtLogin != oldValue else { return }
             do {
-                if newValue { try SMAppService.mainApp.register() }
+                if launchAtLogin { try SMAppService.mainApp.register() }
                 else { try SMAppService.mainApp.unregister() }
             } catch { /* ponytail: тумблер best-effort, ошибку глотаем */ }
         }

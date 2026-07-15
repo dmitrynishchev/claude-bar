@@ -40,17 +40,25 @@ struct UsageLimit: Codable, Identifiable, Sendable, Equatable {
     var id: String { kind + "|" + (scopeName ?? "") }
     var resetsAt: Date? { ClaudeDate.parse(resetsAtRaw) }
 
-    /// Человекочитаемая подпись бара.
-    var title: String {
+    /// Подпись бара из двух частей: основная («Week») и приглушённое уточнение («all models»).
+    var titleMain: String {
         switch kind {
-        case "session":       return "Session (5h)"
-        case "weekly_all":    return "Week (all models)"
-        case "weekly_scoped": return scopeName.map { "Week (\($0))" } ?? "Week (scoped)"
-        default:
-            let base = kind.replacingOccurrences(of: "_", with: " ").capitalized
-            return scopeName.map { "\(base) (\($0))" } ?? base
+        case "session":                     return "Session"
+        case "weekly_all", "weekly_scoped": return "Week"
+        default: return kind.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
+    var titleSuffix: String? {
+        switch kind {
+        case "session":       return "5h"
+        case "weekly_all":    return "all models"
+        case "weekly_scoped": return scopeName ?? "scoped"
+        default:              return scopeName
+        }
+    }
+
+    /// Однострочная подпись (нотификации, тесты).
+    var title: String { titleSuffix.map { "\(titleMain) (\($0))" } ?? titleMain }
 }
 
 struct UsageSnapshot: Codable, Sendable, Equatable {
@@ -191,12 +199,14 @@ enum ClaudeDate {
         return "\(h / 24)d ago"
     }
 
-    /// "2h 13m", "12m", "now" — компактное «сбросится через».
+    /// "4d 8h", "2h 13m", "12m", "now" — компактное «сбросится через».
+    /// Больше суток — дни и часы, меньше — часы и минуты.
     static func relative(to date: Date?, now: Date = Date()) -> String? {
         guard let date else { return nil }
         let secs = Int(date.timeIntervalSince(now))
         if secs <= 0 { return "now" }
         let h = secs / 3600, m = (secs % 3600) / 60
+        if h >= 24 { return "\(h / 24)d \(h % 24)h" }
         if h > 0 { return "\(h)h \(m)m" }
         return "\(m)m"
     }
