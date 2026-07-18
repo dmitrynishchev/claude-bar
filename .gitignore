@@ -5,6 +5,9 @@
 # Built app bundle (produced by build-app.sh)
 ClaudeBar.app/
 
+# Distributable disk image (produced by build-dmg.sh)
+ClaudeBar.dmg
+
 # macOS
 .DS_Store
 

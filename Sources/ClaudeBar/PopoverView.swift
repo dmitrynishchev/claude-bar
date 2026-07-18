@@ -11,6 +11,7 @@ struct PopoverView: View {
     @State private var sessionsPopoverHovered = false
     @State private var sessionsPopoverShown = false
     @State private var launchRowHovered = false
+    @State private var updatesRowHovered = false
     @State private var quitRowHovered = false
 
     var body: some View {
@@ -22,6 +23,7 @@ struct PopoverView: View {
                 Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
                 sessionsRow
                 launchRow
+                updatesRow
                 quitRow
             }
             .padding(20)
@@ -217,6 +219,17 @@ struct PopoverView: View {
         .contentShape(Rectangle())
         .background(rowHighlight(launchRowHovered))
         .onHover { launchRowHovered = $0 }
+    }
+
+    private var updatesRow: some View {
+        Button { Updater.shared.checkForUpdates() } label: {
+            rowLabel("arrow.down.circle", "Check for updates")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(rowHighlight(updatesRowHovered))
+        .onHover { updatesRowHovered = $0 }
     }
 
     private var quitRow: some View {
@@ -550,6 +563,9 @@ private struct LimitBar: View {
         }
     }
 
+    // На 90%+ бар краснеет (заливка, дорожка и внешнее свечение) — состояние «почти исчерпан».
+    private var barColor: Color { limit.percent.rounded() >= 90 ? accentRed : accentBlue }
+
     private var bar: some View {
         GeometryReader { geo in
             HStack(spacing: 2) {
@@ -557,12 +573,15 @@ private struct LimitBar: View {
                     RoundedRectangle(cornerRadius: 6)
                         // Радиусы теней = blur из Figma / 2 (у SwiftUI radius ≈ σ, у Figma ≈ 2σ).
                         // У узкого сегмента тень блёклее (blur 4 вместо 12) — как в макете у Week Fable.
-                        .fill(accentBlue.shadow(.inner(color: .white, radius: fill < 16 ? 2 : 6)))
+                        // Цвет тени = фон окна (белый в светлой теме, тёмный в тёмной), иначе
+                        // белый блик слишком ярко светится на тёмном фоне.
+                        .fill(barColor.shadow(.inner(color: Color(nsColor: .textBackgroundColor),
+                                                     radius: fill < 16 ? 2 : 6)))
                         .frame(width: fill)
-                        .shadow(color: accentBlue.opacity(0.3), radius: 2)
+                        .shadow(color: barColor.opacity(0.3), radius: 2)
                 }
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(accentBlue.opacity(0.08))
+                    .fill(barColor.opacity(0.08))
                     .frame(maxWidth: .infinity)
             }
         }

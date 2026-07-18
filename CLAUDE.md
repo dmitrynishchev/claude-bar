@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Native macOS menu-bar app (pure SwiftUI, no Xcode project, no dependencies) that shows the **real Claude subscription limits** — the same numbers as `/usage` in Claude Code — plus active Claude Code sessions. Swift Package + a build script that assembles the `.app`.
+Native macOS menu-bar app (pure SwiftUI, no Xcode project; one dependency — **Sparkle** for auto-updates) that shows the **real Claude subscription limits** — the same numbers as `/usage` in Claude Code — plus active Claude Code sessions. Swift Package + a build script that assembles the `.app`.
 
 ## Commands
 
@@ -13,7 +13,9 @@ swift build                 # debug build
 swift test                  # run all unit tests
 swift test --filter ThresholdTests           # one test class
 swift test --filter ThresholdTests/testFiresEachThresholdOnce   # one test
-./build-app.sh              # release build → ClaudeBar.app (ad-hoc signed)
+./build-app.sh              # release build → ClaudeBar.app (ad-hoc signed, Sparkle embedded)
+./build-dmg.sh              # package ClaudeBar.app → ClaudeBar.dmg for distribution
+./release.sh 1.1.0          # bump version, build DMG, EdDSA-sign, generate appcast.xml
 open ClaudeBar.app          # launch (lives in menu bar, no Dock icon)
 ```
 
@@ -41,6 +43,9 @@ On any error the last good snapshot stays visible; `status` drives banners/inlin
 - **Token is read-only. Never refresh it.** Claude Code owns the OAuth refresh; a competing refresh can invalidate its session. 401 → show stale state, never re-auth.
 - **`resets_at` jitters by sub-second between requests.** `ThresholdEngine.windowKey` rounds it to the minute to get a stable window id — keying thresholds/reset-detection on the raw string fires the "limit reset" notification every poll. Don't revert to the raw string.
 - **Notifications need the `.app` bundle + ad-hoc signature.** `UNUserNotificationCenter` is silent from a bare executable. `build-app.sh` does `codesign -s -`.
+- **Sparkle: sign the app WITHOUT `--deep`.** Sparkle's framework + its XPC ship already ad-hoc signed; `--deep` re-signs them and strips XPC entitlements (breaks updates). `build-app.sh` links with `-rpath @executable_path/../Frameworks`, `ditto`s `Sparkle.framework` into `Contents/Frameworks/`, then `codesign --force --sign -` (no `--deep`, no `-o runtime` — hardened-runtime Library Validation refuses to load an ad-hoc framework with no Team ID). Verify with `codesign --verify --deep --strict`.
+- **The EdDSA private key lives in the login Keychain — back it up, it's unrecoverable.** Generated once by Sparkle's `generate_keys`; the matching `SUPublicEDKey` is in `Info.plist`. Lose the private key and you can't sign updates existing users will accept (they'd have to manually re-download). Export a backup: `generate_keys -x sparkle_private_key.txt` (keep it out of the repo).
+- **Appcast must live on `main`.** `SUFeedURL` points at `raw.githubusercontent.com/.../main/appcast.xml`. `release.sh` regenerates `appcast.xml` (single `<item>` = latest version, EdDSA-signed) and it must be committed to `main` + the DMG uploaded to the matching GitHub Release tag, or Sparkle sees no update.
 - **Menu-bar label: `Text` renders SF Symbols only.** A custom `Image(nsImage:)` does NOT render inside `Text` interpolation, and `Label` collapses to icon-only. Use an `HStack { Image; Text }` (see `ClaudeBarApp.swift`). Icon is `Resources/MenuBarIcon.pdf` as a template image (auto-tints by threshold color).
 - **SwiftPM resource bundle placement.** `build-app.sh` copies `ClaudeBar_ClaudeBar.bundle` into `Contents/Resources/` (not `MacOS/`) — `Bundle.module` finds it via `Bundle.main.resourceURL` and `codesign` signs the nested bundle correctly.
 - **Self-inflicted 429s.** The usage endpoint rate-limits aggressive polling; a burst of manual `curl` + rebuilds during dev will trip it. Normal 60s/10s cadence does not. Don't diagnose "offline" as a code bug before checking for 429.

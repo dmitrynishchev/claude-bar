@@ -7,9 +7,13 @@ cd "$(dirname "$0")"
 APP="ClaudeBar.app"
 CONTENTS="$APP/Contents"
 
-echo "→ swift build -c release"
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/ClaudeBar"
+# Универсальный бинарь (Apple Silicon + Intel), чтобы .app работал на любых маках.
+ARCHS="--arch arm64 --arch x86_64"
+# rpath, чтобы бинарь нашёл встроенный Sparkle.framework в Contents/Frameworks.
+RPATH="-Xlinker -rpath -Xlinker @executable_path/../Frameworks"
+echo "→ swift build -c release (universal: arm64 + x86_64)"
+swift build -c release $ARCHS $RPATH
+BIN="$(swift build -c release $ARCHS --show-bin-path)/ClaudeBar"
 
 echo "→ сборка бандла $APP"
 rm -rf "$APP"
@@ -21,6 +25,13 @@ cp Resources/Info.plist "$CONTENTS/Info.plist"
 # (через Bundle.main.resourceURL) и codesign корректно подписывает вложенный бандл.
 BINDIR="$(dirname "$BIN")"
 cp -R "$BINDIR"/ClaudeBar_ClaudeBar.bundle "$CONTENTS/Resources/" 2>/dev/null || true
+
+# Sparkle.framework (автообновления). ditto сохраняет симлинки Versions/ и уже-готовую
+# ad-hoc подпись фреймворка и его XPC — их пересобирать нельзя.
+echo "→ встраивание Sparkle.framework"
+FW="$(find .build -type d -name Sparkle.framework -path '*macos-arm64_x86_64*' | head -1)"
+mkdir -p "$CONTENTS/Frameworks"
+ditto "$FW" "$CONTENTS/Frameworks/Sparkle.framework"
 
 # Иконка приложения (её же показывают уведомления): Resources/AppIcon.png (1024×1024) → .icns.
 if [ -f Resources/AppIcon.png ]; then
@@ -34,8 +45,12 @@ if [ -f Resources/AppIcon.png ]; then
   iconutil -c icns "$ICONSET" -o "$CONTENTS/Resources/ClaudeBar.icns"
 fi
 
-echo "→ ad-hoc codesign"
-codesign --force --deep --sign - "$APP"
+# БЕЗ --deep: Sparkle.framework и его XPC уже корректно ad-hoc подписаны, --deep пересобрал
+# бы их подписи и снёс entitlements XPC (ломает обновление). Подпись бандла запечатывает
+# вложенный фреймворк по ссылке. Плюс без -o runtime — иначе Library Validation не даёт
+# грузить ad-hoc фреймворк без Team ID.
+echo "→ ad-hoc codesign (без --deep)"
+codesign --force --sign - "$APP"
 
 echo "✓ готово: $APP"
 echo "  запуск: open $APP   (или скопируй в /Applications)"

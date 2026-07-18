@@ -3,6 +3,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         UsageModel.shared.start()   // фоновый поллинг с момента запуска, до первого клика
+        _ = Updater.shared          // старт Sparkle: фоновые проверки обновлений по расписанию
     }
 }
 
