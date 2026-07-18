@@ -14,6 +14,9 @@ plutil -replace CFBundleShortVersionString -string "$VERSION" Resources/Info.pli
 plutil -replace CFBundleVersion -string "$VERSION" Resources/Info.plist
 
 echo "→ сборка .app + .dmg"
+# build-app.sh явно: build-dmg.sh пересобирает .app только если его нет, а после бампа
+# версии нужна ГАРАНТИРОВАННО свежая сборка, иначе в DMG уедет старая версия.
+./build-app.sh >/dev/null
 ./build-dmg.sh >/dev/null
 
 echo "→ подпись DMG ключом EdDSA"

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>ClaudeBar</title>
+    <item>
+      <title>Версия 1.1.0</title>
+      <sparkle:version>1.1.0</sparkle:version>
+      <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Sat, 18 Jul 2026 08:18:35 +0000</pubDate>
+      <enclosure url="https://github.com/dmitrynishchev/claude-bar/releases/download/v1.1.0/ClaudeBar.dmg" type="application/octet-stream" sparkle:edSignature="Wxya8oQk1MKRKIk/3fCvgiZ1QGab5r1heMYJ3jkmK0eRaH3rouqrwWs8swKfO2eNXgRRQO5Wdg0Cupg2gvgoBw==" length="2469603" />
+    </item>
+  </channel>
+</rss>
